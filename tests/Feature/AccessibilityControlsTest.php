@@ -1,54 +1,25 @@
 <?php
 
-it('keeps header controls compact while retaining touch target sizes', function (): void {
+it('gives controls a touch target of at least 44 pixels', function (): void {
     $css = (string) file_get_contents(resource_path('css/app.css'));
-    preg_match_all('/\.header-actions\s*\{[^}]*?gap:\s*(\d+)px/s', $css, $gaps);
 
-    expect((int) $gaps[1][0])->toBeLessThanOrEqual(16)
-        ->toBeGreaterThan((int) $gaps[1][1]);
-    expect((int) end($gaps[1]))->toBeLessThanOrEqual(4);
-    expect($css)->toMatch('/\.icon-button\s*\{[^}]*min-height:\s*2\.75rem/')
-        ->toMatch('/\.github-link,\s*\.search-trigger\s*\{[^}]*min-width:\s*44px;\s*min-height:\s*44px/');
+    expect($css)->toMatch('/\.tool\s*\{[^}]*min-height:\s*44px/')
+        ->toMatch('/\.button\s*\{[^}]*min-height:\s*48px/')
+        ->toMatch('/\.code-block-copy\s*\{[^}]*min-height:\s*44px/');
 });
 
-it('links both navigation menus to the labelled CI and references sections from any page', function (string $url) {
-    $response = $this->get($url)->assertSuccessful();
+it('keeps the section addresses that other sites link to', function (string $id): void {
     $document = new DOMDocument;
-    @$document->loadHTML($response->getContent());
-    $xpath = new DOMXPath($document);
-    $sections = ['CI/CD' => 'ci-cd', 'References' => 'community'];
+    @$document->loadHTML($this->get('/')->assertSuccessful()->getContent());
+    $section = $document->getElementById($id);
 
-    foreach (['Main navigation', 'Mobile navigation'] as $navigationLabel) {
-        $navigation = $xpath->query('//nav[@aria-label="'.$navigationLabel.'"]')->item(0);
+    expect($section)->not->toBeNull()
+        ->and($section->tagName)->toBe('section')
+        ->and(trim($document->getElementById($section->getAttribute('aria-labelledby'))->textContent))->not->toBeEmpty();
+})->with(['features', 'mcp', 'ai-fixes', 'ci-cd', 'community']);
 
-        expect($navigation)->not->toBeNull();
-
-        foreach ($sections as $label => $sectionId) {
-            $links = $xpath->query('.//a[normalize-space(.)="'.$label.'"]', $navigation);
-
-            expect($links->length)->toBe(1)
-                ->and($links->item(0)->getAttribute('href'))->toBe(route('home').'#'.$sectionId);
-        }
-    }
-
-    $homeDocument = new DOMDocument;
-    @$homeDocument->loadHTML($this->get('/')->assertSuccessful()->getContent());
-
-    foreach ($sections as $sectionId) {
-        $section = $homeDocument->getElementById($sectionId);
-
-        expect($section)->not->toBeNull()
-            ->and($section->tagName)->toBe('section');
-
-        $heading = $homeDocument->getElementById($section->getAttribute('aria-labelledby'));
-
-        expect($heading)->not->toBeNull()
-            ->and(trim($heading->textContent))->not->toBeEmpty();
-    }
-})->with(['/', '/docs/configuration']);
-
-it('connects every documentation search trigger to its labelled modal', function (string $url) {
-    $response = $this->get($url)->assertSuccessful();
+it('connects every documentation search trigger to its labelled modal', function () {
+    $response = $this->get('/docs/configuration')->assertSuccessful();
     $document = new DOMDocument;
     @$document->loadHTML($response->getContent());
     $xpath = new DOMXPath($document);
@@ -78,7 +49,7 @@ it('connects every documentation search trigger to its labelled modal', function
     }
 
     expect($document->getElementById('copy-status')->getAttribute('class'))->toBe('sr-only');
-})->with(['/', '/docs/configuration']);
+});
 
 it('exposes the current documentation page in a named breadcrumb', function () {
     $response = $this->get('/docs/configuration')->assertSuccessful();

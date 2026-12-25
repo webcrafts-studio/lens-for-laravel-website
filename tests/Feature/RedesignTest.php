@@ -2,8 +2,8 @@
 
 use App\Documentation;
 
-it('shares all documentation pages with search on the homepage and documentation', function (string $url) {
-    $response = $this->get($url)->assertSuccessful();
+it('shares all documentation pages with the documentation search', function () {
+    $response = $this->get('/docs/ai-fix-engine')->assertSuccessful();
     $document = new DOMDocument;
     @$document->loadHTML($response->getContent());
     $element = $document->getElementById('docs-search-index');
@@ -17,7 +17,18 @@ it('shares all documentation pages with search on the homepage and documentation
     }
 
     expect(collect($index)->firstWhere('slug', 'ai-fix-engine')['content'])->toContain('Ollama');
-})->with(['/', '/docs/ai-fix-engine']);
+});
+
+it('offers search in the documentation only', function () {
+    $this->get('/')->assertSuccessful()->assertDontSee('docs-search', false)->assertDontSee('data-search-open', false);
+
+    $document = new DOMDocument;
+    @$document->loadHTML($this->get('/docs/ai-fix-engine')->assertSuccessful()->getContent());
+    $xpath = new DOMXPath($document);
+
+    expect($xpath->query('//*[@data-search-open]')->length)->toBe(1)
+        ->and($xpath->query('//aside//button[@data-search-open and not(ancestor::details)]')->length)->toBe(1);
+});
 
 it('keeps normal hyphens in page text and accessible labels', function (string $url) {
     $response = $this->get($url)->assertSuccessful();
@@ -40,7 +51,7 @@ it('retains chapter order and stable anchors on all documentation pages', functi
         @$document->loadHTML($response->getContent());
         $xpath = new DOMXPath($document);
         expect($xpath->query('//main//h1')->length)->toBe(1);
-        foreach ($xpath->query('//aside[contains(@class,"docs-toc")]//a') as $link) {
+        foreach ($xpath->query('//aside[contains(@class,"docs-toc")]//nav//a') as $link) {
             expect($document->getElementById(substr($link->getAttribute('href'), 1)))->not->toBeNull();
         }
     }
@@ -55,104 +66,107 @@ it('ships the chosen branding in the matching export sizes', function () {
     expect((string) $art['viewBox'])->toBe('0 0 1280 680');
 });
 
-it('connects each workflow tab to a labelled panel with one initial selection', function () {
-    $response = $this->get('/')->assertSuccessful();
-    $document = new DOMDocument;
-    @$document->loadHTML($response->getContent());
-    $xpath = new DOMXPath($document);
-    $tabs = $xpath->query('//*[@role="tab"]');
+it('shows a chat in which the agent calls real Lens tools', function (): void {
+    $page = homePage();
+    $section = $page->query('//*[@id="mcp"]')->item(0);
+    $calls = collect($page->query('.//*[@class="calls"]//code', $section))
+        ->map(fn (DOMNode $call): string => str($call->textContent)->after('Tool call: ')->before(' ')->toString())->all();
 
-    expect($tabs->length)->toBe(3);
-    expect($xpath->query('//*[@role="tab" and @aria-selected="true" and @tabindex="0"]')->length)->toBe(1);
-
-    foreach ($tabs as $tab) {
-        $panel = $document->getElementById($tab->getAttribute('aria-controls'));
-        expect($panel)->not->toBeNull();
-        expect($panel->getAttribute('role'))->toBe('tabpanel');
-        expect($panel->getAttribute('aria-labelledby'))->toBe($tab->getAttribute('id'));
-        expect($panel->hasAttribute('hidden'))->toBe($tab->getAttribute('aria-selected') !== 'true');
-    }
-
-    $response->assertSee('Actual interface / example project')
-        ->assertSee('Apply ready suggestions in one bulk action.')
-        ->assertSee('assets/screenshots/source-light.webp')
-        ->assertSee('assets/screenshots/ai-review-dark.webp')
-        ->assertDontSee('Your interface. Your code. A clearer view.');
+    expect($calls)->toBe(['lens_scan', 'lens_issue_context', 'lens_verify'])
+        ->and(array_keys(app(\LensForLaravel\LensForLaravel\Mcp\ToolCatalog::class)->definitions()))->toContain(...$calls)
+        ->and($section->textContent)->toContain('Claude Code and Codex', 'You: ', 'Agent: ')
+        ->and($page->query('.//*[@class="diff"]', $section)->item(0)->textContent)->toContain('Removed: ', 'Added: ', 'aria-label="Remove"')
+        ->and($page->query('.//ol[@class="steps"]/li', $section)->length)->toBe(3)
+        ->and($page->query('.//a[@href="'.route('docs.show', 'mcp').'"]', $section)->length)->toBe(1);
 });
 
-it('presents MCP as a separate workflow using real Lens commands and tools', function (): void {
-    $response = $this->get('/')->assertSuccessful();
-    $document = new DOMDocument;
-    @$document->loadHTML($response->getContent());
-    $xpath = new DOMXPath($document);
-    $section = $document->getElementById('mcp');
-    $versionLink = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " product-bar ")]//a')->item(0);
-
-    expect($section)->not->toBeNull()
-        ->and($section->getAttribute('aria-labelledby'))->toBe('mcp-title')
-        ->and($section->textContent)->toContain('Your coding assistant.', 'The same Lens audit.',
-            'Codex or Claude Code', 'composer require laravel/mcp --dev',
-            'php artisan lens:mcp:install --client=codex', 'lens_scan', 'lens_list_issues',
-            'lens_issue_context', 'lens_record_change', 'lens_verify', 'pending verification');
-    expect($section->textContent)->not->toContain('01 / Scan', '02 / Inspect', '03 / Fix', '04 / Verify');
-    expect($xpath->query('.//ol/li', $section)->length)->toBe(4)
-        ->and($xpath->query('.//img', $section)->length)->toBe(0)
-        ->and($xpath->query('.//a[@href="'.route('docs.show', 'mcp').'"]', $section)->length)->toBe(1)
-        ->and($xpath->query('//header//a[contains(@href,"#mcp")]')->length)->toBe(2);
-    expect(trim($versionLink->textContent))->toStartWith('v3.6.0')
-        ->and($versionLink->getAttribute('href'))->toBe(route('docs.show', 'upgrade-v3'));
-});
-
-it('shares the family navigation and search dialog on landing and documentation pages', function (string $url) {
+it('shares the navigation and menu on every kind of page', function (string $url) {
     $response = $this->get($url)->assertSuccessful();
     $document = new DOMDocument;
     @$document->loadHTML($response->getContent());
     $xpath = new DOMXPath($document);
-    $menu = $xpath->query('//header//details[@data-mobile-navigation]')->item(0);
-    $trigger = $xpath->query('//header//*[@aria-haspopup="dialog"]')->item(0);
+    $menu = $document->getElementById('site-menu');
 
-    expect($menu)->not->toBeNull();
-    expect($document->getElementById('mobile-site-navigation'))->not->toBeNull();
-    expect($trigger->getAttribute('aria-controls'))->toBe('docs-search');
-    expect($document->getElementById('docs-search')->tagName)->toBe('dialog');
-    expect($xpath->query('//header//*[@data-theme-toggle]')->length)->toBe(1);
-    expect($xpath->query('//footer//*[@data-theme-toggle]')->length)->toBe(0);
-    expect($xpath->query('//header//a[contains(@class,"github-link")]')->length)->toBe(1);
+    expect($xpath->query('//header//button[@data-menu-open and @aria-controls="site-menu" and @aria-haspopup="dialog"]')->length)->toBe(1)
+        ->and($menu->tagName)->toBe('dialog')
+        ->and($xpath->query('.//button[@data-close]', $menu)->length)->toBe(1)
+        ->and($xpath->query('.//button[@data-theme-toggle]', $menu)->length)->toBe(1);
+
+    foreach ([route('docs'), route('docs.show', 'upgrade-v3')] as $destination) {
+        expect($xpath->query('//header[contains(@class,"site-header")]//a[@href="'.$destination.'"]')->length)->toBe(1)
+            ->and($xpath->query('.//a[@href="'.$destination.'"]', $menu)->length)->toBe(1);
+    }
+
+    expect($xpath->query('//header//*[@data-theme-toggle]')->length)->toBe(1)
+        ->and($xpath->query('//header//a[contains(@class,"github-link")]')->length)->toBe(1);
 })->with(['/', '/docs/ai-fix-engine']);
 
 it('keeps reading and control colors accessible on actual panel surfaces', function (string $selector) {
     $colors = accessibilityThemeVariables($selector);
-    foreach (['--lens-page', '--lens-panel', '--lens-accent-soft'] as $surface) {
-        foreach (['--lens-body', '--lens-muted', '--lens-subtle', '--lens-accent'] as $text) {
+    foreach (['--lens-page', '--lens-panel'] as $surface) {
+        foreach (['--lens-body', '--lens-muted', '--lens-accent'] as $text) {
             expect(accessibilityContrastRatio($colors[$text], $colors[$surface]))->toBeGreaterThanOrEqual(4.5);
         }
         expect(accessibilityContrastRatio($colors['--lens-control'], $colors[$surface]))->toBeGreaterThanOrEqual(3.0);
     }
 })->with([':root', '.dark']);
 
-it('keeps workflow and journey labels without decorative step numbers', function (): void {
-    $response = $this->get('/')->assertSuccessful();
+it('numbers no sections for decoration', function (): void {
     $document = new DOMDocument;
-    @$document->loadHTML($response->getContent());
-    $xpath = new DOMXPath($document);
+    @$document->loadHTML($this->get('/')->assertSuccessful()->getContent());
 
-    $labels = $xpath->query('//*[@role="tab"] | //article[contains(@class,"journey-card")]/p[@class="micro"]');
-    $actualLabels = [];
-
-    foreach ($labels as $label) {
-        $actualLabels[] = trim($label->textContent);
-    }
-
-    expect($actualLabels)->toBe([
-        'Locate the source',
-        'Review the change',
-        'Verify the result',
-        'Interact',
-        'Go further',
-        'Cover more',
-    ]);
-
-    foreach ($xpath->query('//main//text()[not(ancestor::script)]') as $node) {
+    foreach ((new DOMXPath($document))->query('//main//text()[not(ancestor::script)]') as $node) {
         expect($node->nodeValue)->not->toMatch('/\b0[1-9]\b/');
     }
+});
+
+it('shows the install commands in the hero', function (): void {
+    $page = homePage();
+    $commands = $page->query('//*[@class="intro"]//*[@class="commands"]')->item(0);
+    $lines = collect($page->query('.//*[@class="line"]', $commands))->map->textContent->all();
+
+    expect($lines)->toBe([
+        'composer require webcrafts-studio/lens-for-laravel --dev',
+        'npm install puppeteer --save-dev',
+        'php artisan lens:install',
+    ]);
+});
+
+it('points every in-page link on the homepage at an existing section', function (): void {
+    $page = homePage();
+
+    foreach ($page->query('//a[starts-with(@href, "#")]/@href') as $href) {
+        expect($page->query('//*[@id="'.substr($href->nodeValue, 1).'"]')->length)->toBe(1);
+    }
+});
+
+it('loads scripts and styles only from its own address', function (string $url): void {
+    $document = new DOMDocument;
+    @$document->loadHTML($this->get($url)->assertSuccessful()->getContent());
+
+    foreach ((new DOMXPath($document))->query('//script/@src | //link[@rel="stylesheet" or @rel="preload" or @rel="modulepreload"]/@href | //iframe/@src | //img/@src') as $source) {
+        expect($source->nodeValue)->toStartWith(url('/'));
+    }
+})->with(['/', '/docs/installation']);
+
+it('draws every icon with the shared component', function (string $url): void {
+    $document = new DOMDocument;
+    @$document->loadHTML(mb_convert_encoding($this->get($url)->assertSuccessful()->getContent(), 'HTML-ENTITIES', 'UTF-8'));
+    $xpath = new DOMXPath($document);
+
+    expect($xpath->query('//body//svg[not(contains(@class, "icon")) and not(ancestor::a[contains(@class, "github-link")])]')->length)->toBe(0)
+        ->and($xpath->query('//body//svg[contains(@class, "icon") and not(*)]')->length)->toBe(0)
+        ->and($xpath->query('//body')->item(0)->textContent)->not->toMatch('/[✓✔✕✖×●★☆⌘▶►]/u');
+})->with(['/', '/docs/introduction']);
+
+test('every colored plane has a lens drawing that exists', function (): void {
+    $css = file_get_contents(resource_path('css/app.css'));
+    preg_match_all('~url\(\'(/assets/art/[a-z]+\.svg)\'\)~', $css, $drawings);
+
+    expect(array_unique($drawings[1]))->toHaveCount(4);
+    foreach ($drawings[1] as $drawing) {
+        expect(public_path($drawing))->toBeFile();
+    }
+
+    expect(substr_count($this->get('/')->assertOk()->getContent(), 'class="plane '))->toBe(5);
 });

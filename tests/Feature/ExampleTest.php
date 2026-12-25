@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Http;
 test('the application returns a successful response', function () {
     $response = $this->get('/')
         ->assertOk()
-        ->assertSee('Find accessibility issues.')
-        ->assertSee('Eight supported providers')
+        ->assertSee('Find and fix accessibility issues in your Laravel app')
         ->assertDontSee('20-30%');
 
     $text = preg_replace('/\s+/', ' ', strip_tags($response->getContent()));
@@ -118,6 +117,51 @@ test('GitHub counts expire after six hours and requests use the configured repos
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer test-token'));
 });
 
+test('the hero shows the Packagist download count and asks for it once in six hours', function (): void {
+    Cache::forget('packagist-downloads:webcrafts-studio/lens-for-laravel');
+    Http::fake(['https://packagist.org/packages/webcrafts-studio/lens-for-laravel/stats.json' => Http::sequence()
+        ->push(['downloads' => ['total' => 12866]])
+        ->push(['downloads' => ['total' => 1234567]])]);
+    $requests = fn (): int => Http::recorded(fn (Request $request): bool => str_starts_with($request->url(), 'https://packagist.org/'))->count();
+
+    $this->get('/')->assertOk()
+        ->assertSeeText('12,866 downloads');
+
+    $this->travel(5)->hours();
+    $this->get('/')->assertOk()->assertSeeText('12,866 downloads');
+    expect($requests())->toBe(1);
+
+    $this->travel(2)->hours();
+    $this->get('/')->assertOk()->assertSeeText('1,234,567 downloads');
+    expect($requests())->toBe(2);
+});
+
+test('the hero leaves the download count out when Packagist does not give one', function (string $failure): void {
+    Cache::forget('packagist-downloads:webcrafts-studio/lens-for-laravel');
+    Http::fake(['https://packagist.org/*' => match ($failure) {
+        'connection' => Http::failedConnection(),
+        'status' => Http::response([], 503),
+        'invalid' => Http::response(['downloads' => ['total' => '<b>many</b>']]),
+        'negative' => Http::response(['downloads' => ['total' => -1]]),
+    }]);
+
+    $this->get('/')->assertOk()
+        ->assertSeeText('php artisan lens:install')
+        ->assertDontSee('class="downloads"', false)
+        ->assertDontSee('<b>many</b>', false);
+})->with(['connection', 'status', 'invalid', 'negative']);
+
+test('local development shows placeholder counts without calling GitHub or Packagist', function (): void {
+    app()->detectEnvironment(fn (): string => 'local');
+    Cache::flush();
+
+    $this->get('/')->assertOk()
+        ->assertSee('>60</span>', false)
+        ->assertSeeText('12,866 downloads');
+
+    Http::assertNothingSent();
+});
+
 test('the website and documentation use the Lens favicon', function () {
     foreach (['favicon.svg', 'favicon-dark.svg', 'assets/lens-mark.svg'] as $file) {
         $svg = simplexml_load_file(public_path($file));
@@ -153,17 +197,50 @@ test('Composer metadata identifies the Lens documentation website', function () 
         ->and($composer['homepage'])->toBe('https://lens.lipinskijakub.pl');
 });
 
-test('support link appears in the website and documentation footers', function () {
-    $this->get('/')
-        ->assertOk()
-        ->assertSee('Support my work')
-        ->assertSee('https://buycoffee.to/jakub-lipinski', false);
+test('sponsoring leads to GitHub Sponsors from the homepage, the docs and every footer', function (string $url, string $place, string $label): void {
+    $document = new DOMDocument;
+    @$document->loadHTML($this->get($url)->assertOk()->assertDontSee('buycoffee.to')->getContent());
+    $xpath = new DOMXPath($document);
 
-    $this->get(route('docs.show', ['page' => 'introduction']))
-        ->assertOk()
-        ->assertSee('Support my work')
-        ->assertSee('https://buycoffee.to/jakub-lipinski', false);
-});
+    foreach (['//footer' => 'Sponsor', $place => $label] as $parent => $text) {
+        $links = $xpath->query($parent.'//a[@href="https://github.com/sponsors/jakub-lipinski"]');
+
+        expect($links->length)->toBe(1)
+            ->and(trim($links->item(0)->textContent))->toBe($text);
+    }
+})->with([
+    'homepage' => ['/', '//section[@id="sponsor"]', 'Become a sponsor'],
+    'documentation' => ['/docs/introduction', '//aside[contains(@class, "docs-toc")]', 'Sponsor Lens'],
+]);
+
+test('every footer shows the logo and links it to the homepage', function (string $url): void {
+    $document = new DOMDocument;
+    @$document->loadHTML($this->get($url)->assertSuccessful()->getContent());
+    $xpath = new DOMXPath($document);
+    $brand = $xpath->query('//footer//a[@class="brand"]')->item(0);
+
+    expect($brand?->getAttribute('href'))->toBe(route('home'))
+        ->and($xpath->query('.//img[contains(@src, "/assets/lens-mark.svg")]', $brand)->length)->toBe(1)
+        ->and(trim($brand->textContent))->toBe('Lens for Laravel home');
+})->with(['/', '/docs/installation']);
+
+test('every footer links to the other two packages', function (string $url): void {
+    $document = new DOMDocument;
+    @$document->loadHTML($this->get($url)->assertSuccessful()->getContent());
+    $links = (new DOMXPath($document))->query('//footer//nav[@aria-labelledby="also-try"]//a');
+
+    expect(collect($links)->map(fn (DOMElement $link): string => $link->getAttribute('href'))->all())
+        ->toBe(['https://oxidize.lipinskijakub.pl/', 'https://consent.lipinskijakub.pl/']);
+
+    foreach ($links as $link) {
+        $logo = $link->getElementsByTagName('img')->item(0);
+
+        expect($link->getAttribute('target'))->toBe('_blank')
+            ->and($link->getAttribute('aria-describedby'))->toBe('new-tab-description')
+            ->and($logo->getAttribute('alt'))->toBe('')
+            ->and(public_path(parse_url($logo->getAttribute('src'), PHP_URL_PATH)))->toBeFile();
+    }
+})->with(['/', '/docs/installation']);
 
 test('website and documentation footers credit only Jakub Lipiński', function (string $url) {
     $this->get($url)
@@ -206,8 +283,7 @@ test('the website identifies v3.6.0 as the current release', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('v3.6.0')
-        ->assertDontSee('>v3.5<', false)
-        ->assertSee('Local models supported');
+        ->assertDontSee('>v3.5<', false);
 
     $this->get(route('docs.show', ['page' => 'introduction']))
         ->assertOk()

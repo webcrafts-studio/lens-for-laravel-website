@@ -36,6 +36,9 @@ class AppServiceProvider extends ServiceProvider
                 ['Accept' => 'application/vnd.github+json', 'X-GitHub-Api-Version' => '2022-11-28'],
                 config('services.github.token'),
             ));
+        });
+
+        View::composer('docs.layout', function (ViewInstance $view): void {
             $view->with('searchIndex', app(Documentation::class)->searchIndex());
         });
 

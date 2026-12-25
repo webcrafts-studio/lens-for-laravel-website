@@ -13,52 +13,50 @@ try {
     await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<link\b[^>]*>/gi, ''));
     await page.addStyleTag({ path: cssPath });
     const source = await readFile('resources/js/app.js', 'utf8');
-    await page.addScriptTag({ content: source.replace(/^import .*;$/gm, '') });
+    await page.addScriptTag({ content: source.replace(/^import .*;$/gm, '').replace(/^.*import\('.*$/gm, '') });
     const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    for (const width of [320, 390, 740, 768, 900, 1023, 1024, 1100, 1200, 1201, 1280, 1440]) {
+    for (const width of [320, 390, 740, 820, 1023, 1024, 1100, 1101, 1200, 1280, 1440]) {
         await page.setViewport({ width, height: 900 });
         await settle();
         const layout = await page.evaluate(() => {
-            const rect = element => {
-                const { left, right, top, bottom, height } = element.getBoundingClientRect();
-                return { left, right, top, bottom, height };
-            };
-            const nav = document.querySelector('.main-nav');
+            const shown = selector => [...document.querySelectorAll(selector)].filter(element => element.getClientRects().length > 0);
+            const rect = element => { const { left, right, top, height } = element.getBoundingClientRect(); return { left, right, middle: top + height / 2, height }; };
             return {
                 header: rect(document.querySelector('.site-header')),
-                brand: rect(document.querySelector('.site-header .brand')),
-                nav: rect(nav),
-                links: [...nav.children].map(rect),
-                actions: rect(document.querySelector('.header-actions')),
-                desktop: getComputedStyle(nav).display !== 'none',
-                menu: getComputedStyle(document.querySelector('.mobile-navigation')).display !== 'none',
+                controls: shown('.site-header .brand, .site-header .tool').map(rect).sort((a, b) => a.left - b.left),
+                navigation: shown('.site-header nav').length,
+                menu: shown('.site-header .menu').length,
                 overflow: document.documentElement.scrollWidth > innerWidth,
             };
         });
-        assert.equal(layout.desktop, width >= 1024, `Desktop visibility at ${width}px`);
-        assert.equal(layout.menu, width < 1024, `Menu visibility at ${width}px`);
+        assert.equal(layout.navigation, width >= 1024 ? 1 : 0, `Navigation visibility at ${width}px`);
+        assert.equal(layout.menu, width >= 1024 ? 0 : 1, `Menu visibility at ${width}px`);
         assert.ok(layout.header.height <= 89, `Header must remain one row at ${width}px`);
         assert.ok(!layout.overflow, `No horizontal overflow at ${width}px`);
-        assert.ok(layout.brand.right <= layout.actions.left, `Brand and controls must not overlap at ${width}px`);
-        if (layout.desktop) {
-            assert.ok(layout.brand.right < layout.nav.left && layout.nav.right < layout.actions.left, `Navigation must fit at ${width}px`);
-            assert.ok(layout.links.every(link => link.top === layout.links[0].top && link.height === layout.links[0].height), `Links must share one row at ${width}px`);
-            assert.ok(layout.links.every(link => link.right <= layout.actions.left), `Links must not overlap controls at ${width}px`);
-        }
+        layout.controls.forEach((control, index) => {
+            assert.ok(control.height >= 43.5, `Header controls must be easy to hit at ${width}px`);
+            assert.ok(Math.abs(control.middle - layout.controls[0].middle) < 2, `Header controls must share one row at ${width}px`);
+            assert.ok(index === 0 || control.left >= layout.controls[index - 1].right - 1, `Header controls must not overlap at ${width}px`);
+        });
     }
+    const menu = () => page.$eval('#site-menu', dialog => dialog.open);
+    const focused = selector => page.$eval(selector, element => element === document.activeElement);
+    await page.setViewport({ width: 390, height: 900 });
+    await settle();
+    await page.click('[data-menu-open]');
+    assert.equal(await menu(), true);
+    assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('#site-menu'))), true, 'Opening the menu must move focus into it.');
+    await page.keyboard.press('Escape');
+    await settle();
+    assert.equal(await menu(), false);
+    assert.equal(await focused('[data-menu-open]'), true, 'Closing the menu must return focus to its button.');
+    await page.click('[data-menu-open]');
+    await page.mouse.click(8, 600);
+    assert.equal(await menu(), false, 'A click beside the menu must close it.');
+    await page.click('[data-menu-open]');
     await page.setViewport({ width: 1024, height: 900 });
     await settle();
-    await page.focus('.main-nav a');
-    await page.setViewport({ width: 1023, height: 900 });
-    await settle();
-    assert.equal(await page.$eval('.menu-trigger', element => element === document.activeElement), true);
-    await page.click('.menu-trigger');
-    await page.focus('#mobile-site-navigation a');
-    await page.setViewport({ width: 1024, height: 900 });
-    await settle();
-    assert.equal(await page.$eval('.main-nav a', element => element === document.activeElement), true);
-    assert.equal(await page.$eval('[data-mobile-navigation]', element => element.open), false);
-    assert.equal(await page.$$eval('.site-frame > [inert]', elements => elements.length), 0);
+    assert.equal(await menu(), false, 'The menu must close when the navigation returns.');
 } finally {
     await browser.close();
 }

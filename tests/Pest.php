@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /*
@@ -15,19 +16,20 @@ use Illuminate\Support\Facades\Http;
 
 pest()->extend(Tests\TestCase::class)
  // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->beforeEach(function (): void {
+        config()->set('services.github.repository', 'webcrafts-studio/lens-for-laravel');
+        config()->set('services.github.token', null);
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'https://api.github.com/repos/webcrafts-studio/lens-for-laravel' => Http::response([
+                'stargazers_count' => 84000,
+            ]),
+        ]);
+
+        Cache::forever('packagist-downloads:webcrafts-studio/lens-for-laravel', 12866);
+    })
     ->in('Feature');
-
-beforeEach(function (): void {
-    config()->set('services.github.repository', 'webcrafts-studio/lens-for-laravel');
-    config()->set('services.github.token', null);
-    Http::preventStrayRequests();
-
-    Http::fake([
-        'https://api.github.com/repos/webcrafts-studio/lens-for-laravel' => Http::response([
-            'stargazers_count' => 84000,
-        ]),
-    ]);
-})->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
@@ -115,4 +117,12 @@ function accessibilityCssColorVariable(string $name): string
     );
 
     return $matches['value'];
+}
+
+function homePage(): DOMXPath
+{
+    $document = new DOMDocument;
+    @$document->loadHTML(mb_convert_encoding(test()->get('/')->assertSuccessful()->getContent(), 'HTML-ENTITIES', 'UTF-8'));
+
+    return new DOMXPath($document);
 }

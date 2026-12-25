@@ -1,2 +1,2 @@
 @props(['name'])
-<span {{ $attributes->class(['technology-logo']) }} data-technology-logo="{{ $name }}" aria-hidden="true" style="--technology-logo: url('{{ asset('assets/brands/'.$name.'.svg') }}')"></span>
+<img {{ $attributes->class(['technology-logo']) }} src="{{ asset('assets/brands/'.$name.'.svg') }}" width="24" height="24" alt="" data-technology-logo="{{ $name }}">
