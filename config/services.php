@@ -40,4 +40,8 @@ return [
         'token' => env('GITHUB_TOKEN'),
     ],
 
+    'packagist' => [
+        'package' => 'webcrafts-studio/lens-for-laravel',
+    ],
+
 ];
