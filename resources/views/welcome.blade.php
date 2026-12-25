@@ -15,7 +15,7 @@
       <p class="small">Free and open source, for PHP 8.2+ and Laravel 10 to 13.</p>
     </div>
     <div class="film">
-      <video data-loop muted loop playsinline preload="none" poster="{{ asset('assets/film/poster.webp') }}" data-still="{{ asset('assets/film/still.webp') }}" data-src="{{ asset('assets/film/lens-epic-loop.mp4') }}" data-src-small="{{ asset('assets/film/lens-epic-loop-small.mp4') }}" width="1360" height="1200" aria-label="Silent film with captions. People surf, sprint and dance, and use the web by touch, by voice or by ear. Lens finds an image without a text alternative in the code, a coding agent writes it and Lens checks it again."></video>
+      <video data-loop muted loop playsinline preload="none" poster="{{ asset('assets/film/lens-epic-poster.webp') }}" data-still="{{ asset('assets/film/lens-epic-still.webp') }}" data-src="{{ asset('assets/film/lens-epic-loop.mp4') }}" data-src-small="{{ asset('assets/film/lens-epic-loop-small.mp4') }}" width="1360" height="1200" aria-label="Silent film with captions. People surf, sprint and dance, and use the web by touch, by voice or by ear. Lens finds an image without a text alternative in the code, a coding agent writes it and Lens checks it again."></video>
       <div class="controls">
         <button class="tool" type="button" data-pause hidden><x-icon name="pause"/><x-icon name="play"/><span data-pause-text>Pause film</span></button>
         <button class="tool" type="button" data-watch aria-haspopup="dialog" aria-controls="film-player"><x-icon name="volume-2"/>Watch with sound, 39 seconds</button>
@@ -160,7 +160,7 @@
 
 <dialog class="player" id="film-player" aria-labelledby="h-player" data-player>
   <div class="close"><h2 id="h-player">The Lens film</h2><button class="tool" type="button" data-close>Close film</button></div>
-  <video controls playsinline preload="none" poster="{{ asset('assets/film/wide.webp') }}" width="1920" height="1080" data-film><track kind="captions" src="{{ asset('assets/film/lens-epic.vtt') }}" srclang="en" label="English"></video>
+  <video controls playsinline preload="none" poster="{{ asset('assets/film/lens-epic-wide.webp') }}" width="1920" height="1080" data-film><track kind="captions" src="{{ asset('assets/film/lens-epic.vtt') }}" srclang="en" label="English"></video>
   <fieldset class="sound"><legend>Sound</legend><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-epic.mp4') }}" checked>Narration</label><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-epic-described.mp4') }}">Narration and audio description</label></fieldset>
   <p class="small">The words in the film follow the voice. Turn on captions in the player to read whole sentences.</p>
   <details><summary>Film transcript and credits<x-icon name="plus"/></summary>
