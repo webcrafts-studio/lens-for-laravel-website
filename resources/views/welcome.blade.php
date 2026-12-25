@@ -15,10 +15,10 @@
       <p class="small">Free and open source, for PHP 8.2+ and Laravel 10 to 13.</p>
     </div>
     <div class="film">
-      <video data-loop muted loop playsinline preload="none" poster="{{ asset('assets/film/poster.webp') }}" data-still="{{ asset('assets/film/still.webp') }}" data-src="{{ asset('assets/film/lens-voice-loop.mp4') }}" data-src-small="{{ asset('assets/film/lens-voice-loop-small.mp4') }}" width="1360" height="1200" aria-label="Silent film with captions. People use web apps by ear, with a keyboard, with their fingertips or by voice. Lens finds a button without a name, a coding agent fixes it and Lens checks it again."></video>
+      <video data-loop muted loop playsinline preload="none" poster="{{ asset('assets/film/poster.webp') }}" data-still="{{ asset('assets/film/still.webp') }}" data-src="{{ asset('assets/film/lens-epic-loop.mp4') }}" data-src-small="{{ asset('assets/film/lens-epic-loop-small.mp4') }}" width="1360" height="1200" aria-label="Silent film with captions. People surf, sprint and dance, and use the web by touch, by voice or by ear. Lens finds an image without a text alternative in the code, a coding agent writes it and Lens checks it again."></video>
       <div class="controls">
         <button class="tool" type="button" data-pause hidden><x-icon name="pause"/><x-icon name="play"/><span data-pause-text>Pause film</span></button>
-        <button class="tool" type="button" data-watch aria-haspopup="dialog" aria-controls="film-player"><x-icon name="volume-2"/>Watch with sound, 37 seconds</button>
+        <button class="tool" type="button" data-watch aria-haspopup="dialog" aria-controls="film-player"><x-icon name="volume-2"/>Watch with sound, 39 seconds</button>
       </div>
     </div>
   </div>
@@ -160,24 +160,24 @@
 
 <dialog class="player" id="film-player" aria-labelledby="h-player" data-player>
   <div class="close"><h2 id="h-player">The Lens film</h2><button class="tool" type="button" data-close>Close film</button></div>
-  <video controls playsinline preload="none" poster="{{ asset('assets/film/wide.webp') }}" width="1920" height="1080" data-film><track kind="captions" src="{{ asset('assets/film/lens-voice.vtt') }}" srclang="en" label="English"></video>
-  <fieldset class="sound"><legend>Sound</legend><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-voice.mp4') }}" checked>Narration</label><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-voice-described.mp4') }}">Narration and audio description</label></fieldset>
+  <video controls playsinline preload="none" poster="{{ asset('assets/film/wide.webp') }}" width="1920" height="1080" data-film><track kind="captions" src="{{ asset('assets/film/lens-epic.vtt') }}" srclang="en" label="English"></video>
+  <fieldset class="sound"><legend>Sound</legend><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-epic.mp4') }}" checked>Narration</label><label><input type="radio" name="sound" value="{{ asset('assets/film/lens-epic-described.mp4') }}">Narration and audio description</label></fieldset>
   <p class="small">The words in the film follow the voice. Turn on captions in the player to read whole sentences.</p>
   <details><summary>Film transcript and credits<x-icon name="plus"/></summary>
     <div class="transcript">
-      <p>Upbeat electronic music plays under a calm, friendly voice. The words appear one after another as the narrator says them. Around them, pictures pile up and slowly grow until they fill the frame.</p>
-      <p>“Right now, somebody is using a web app without looking at the screen.” Somebody wears dark glasses and headphones and listens. A flower shop page goes dark, and a screen reader reads it out: Sunflower, heading. €4.50. Add to basket, button.</p>
-      <p>“Somebody else is shopping online without a mouse.” Somebody types on a laptop with one bionic hand. On the shop page, the Tab key moves a blue outline to “Add to basket”, and Enter adds the sunflower.</p>
-      <p>“People listen to a page, read it with their fingertips, or just talk to it.” A loudspeaker, fingers reading braille next to a keyboard, and somebody in dark glasses who smiles and talks to their phone.</p>
-      <p>“And when the code is right, all of that just works.” The HTML of a form with a label, a jellyfish, then somebody in a wheelchair who smiles and waves at their laptop.</p>
-      <p>“That’s why we made Lens.” A white ring closes around a camera lens.</p>
-      <p>“It checks your Laravel app, finds what gets in people’s way, and shows you where it is in your code.” A sunflower in the shop has a round button with a heart on it. A message says: button-name, WCAG A, this button has no name. Then line 18 of product.blade.php turns red.</p>
-      <p>“Your agent writes the fix, and Lens checks it again.” A coding agent adds aria-label="Save" to the button. The heart turns red and the issue is no longer detected.</p>
-      <p>“So build something great.” Crystals in every color, a spiral staircase and a pulsar.</p>
-      <p>“And make it work for everybody.” Somebody with a decorated cochlear implant, an older hand on a laptop, somebody with a prosthetic leg working on a park bench, and somebody in a wheelchair smiling at their screen over lunch.</p>
-      <p>The music rises. A wheelchair basketball player takes a shot. Soap bubbles, a jump at the hoop seen from above, a sea anemone, somebody laughing over a big mirror ball, and the sun.</p>
+      <p>Epic electronic music plays under a deep, calm voice. The words appear one at a time as the narrator says them, while moving pictures pile up on top of each other.</p>
+      <p>“You know that feeling, when something you made is suddenly out there, in the world?” Somebody with a prosthetic leg carries a surfboard along the beach. Orange ink swirls. Somebody has lunch at their laptop. A sprinter takes off, a skydiver falls above an island, and bright kayaks dot the sea.</p>
+      <p>“And people are actually using it.” Somebody in a wheelchair waves at their laptop. Somebody in a bright blouse cheers with both arms up. Somebody works on a park bench, and somebody in yellow dances.</p>
+      <p>“Some of us tap. Some of us talk to it. And some of us just listen.” Fingers read braille. Somebody types on a laptop with one bionic hand. Two people talk to their phones, one of them in dark glasses. Two more listen through big headphones.</p>
+      <p>“And it works. For every single one of us.” People talk with their hands, above a jellyfish. Somebody walks through town with a white cane. Red curls and a decorated cochlear implant follow, then two people laughing out loud.</p>
+      <p>“That’s what Lens is for.” Pink and blue light streams out from the center.</p>
+      <p>“It goes through your Laravel app, finds what gets in people’s way, and shows you where it is in the code.” Light runs down a Blade template and stops at an image without a text alternative. The image, a whale seen from the air, appears above resources/views/events/show.blade.php, line 24.</p>
+      <p>“Your agent writes the fix, and Lens checks it again.” The missing text is typed in: alt="A whale coming up for air". The line turns from red to blue, and color runs through the whole page.</p>
+      <p>“So go build something amazing.” Two whales, somebody surfing a wave, somebody posing in orange silk, and somebody paddling on a board.</p>
+      <p>“And build it for everybody.” A spiral of balconies under a glass dome, somebody grinning next to a boxing ring, and a wheelchair basketball player taking a shot.</p>
+      <p>The music rises. Crystals in every color, the sprinter again, two people behind a blue hoop, a dancer against red light, soap bubbles with somebody laughing among them, and the sun.</p>
       <p>The film ends with the Lens for Laravel logo, the line “Find and fix accessibility issues in your Laravel app” and the address lens.lipinskijakub.pl.</p>
-      <p>Footage: <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description">Pexels</a>, <a href="https://coverr.co/" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description">Coverr</a>, NASA’s Goddard Space Flight Center, and <a href="https://commons.wikimedia.org/wiki/File:%D0%A4%D0%B5%D0%BD%D0%BE%D0%BB._%D0%A0%D0%B0%D1%81%D0%BF%D0%BB%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BE%D1%82_%D0%B4%D1%8B%D1%85%D0%B0%D0%BD%D0%B8%D1%8F.webm" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description"><span lang="ru">Фенол. Расплавление от дыхания</span></a> by Alexander Klepnev, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description">CC BY 4.0</a>, cropped and color graded. Music: “Ramp It Up” by Ahjay Stelino, Mixkit. The voices are computer generated.</p>
+      <p>Footage: <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description">Pexels</a>, NASA’s Goddard Space Flight Center, and <a href="https://commons.wikimedia.org/wiki/File:%D0%A4%D0%B5%D0%BD%D0%BE%D0%BB._%D0%A0%D0%B0%D1%81%D0%BF%D0%BB%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BE%D1%82_%D0%B4%D1%8B%D1%85%D0%B0%D0%BD%D0%B8%D1%8F.webm" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description"><span lang="ru">Фенол. Расплавление от дыхания</span></a> and <a href="https://commons.wikimedia.org/wiki/File:%D0%A0%D0%B0%D0%B7%D1%80%D1%83%D1%88%D0%B5%D0%BD%D0%B8%D0%B5_%D0%BA%D1%80%D0%B8%D1%81%D1%82%D0%B0%D0%BB%D0%BB%D0%BE%D0%B2_2.webm" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description"><span lang="ru">Разрушение кристаллов 2</span></a> by Alexander Klepnev, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" aria-describedby="new-tab-description">CC BY 4.0</a>, cropped and color graded. Music: “Ramp It Up” by Ahjay Stelino, Mixkit. The voices are computer generated.</p>
     </div></details>
 </dialog>
 

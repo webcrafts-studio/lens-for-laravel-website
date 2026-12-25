@@ -37,5 +37,5 @@ it('offers the whole film with captions, audio description and a transcript', fu
     expect($xpath->query('.//input[@name="sound"]', $player)->length)->toBe(2);
 
     $transcript = $xpath->query('.//details//*[@class="transcript"]', $player)->item(0)->textContent;
-    expect($transcript)->toContain('Right now, somebody is using a web app without looking at the screen.', 'make it work for everybody', 'CC BY 4.0');
+    expect($transcript)->toContain('You know that feeling, when something you made is suddenly out there, in the world?', 'And build it for everybody.', 'CC BY 4.0');
 });
