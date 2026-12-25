@@ -287,9 +287,8 @@ test('the website identifies v3.6.0 as the current release', function () {
 
     $this->get(route('docs.show', ['page' => 'introduction']))
         ->assertOk()
-        ->assertSee('What&#039;s New in v3.5', false)
-        ->assertSee('Explicit model selection')
-        ->assertSee('Version 3 Upgrades');
+        ->assertDontSee('What&#039;s New', false)
+        ->assertSee('href="/docs/upgrade-v3"', false);
 
     $this->get(route('docs.show', ['page' => 'upgrade-v3']))
         ->assertOk()
@@ -390,13 +389,6 @@ test('the v3.5 documentation describes the explicit model override and dashboard
         ->assertOk()
         ->assertSee('What&#039;s New in v3.5', false)
         ->assertSee('optional explicit AI model override');
-
-    $this->get(route('docs.show', ['page' => 'introduction']))
-        ->assertOk()
-        ->assertSee('What&#039;s New in v3.5', false)
-        ->assertSee('Explicit model selection')
-        ->assertSee('Fix All bulk apply')
-        ->assertSee('Provider-default temperature');
 });
 
 test('the v3.1 documentation describes editable progressive AI fixes and fresh rescans', function () {
@@ -431,8 +423,7 @@ test('the v3.1 documentation describes editable progressive AI fixes and fresh r
 test('the current documentation keeps compatibility and defaults aligned with the package', function () {
     $this->get(route('docs.show', ['page' => 'introduction']))
         ->assertOk()
-        ->assertSee('<td>8.2+</td>', false)
-        ->assertSee('<td>10, 11, 12, 13</td>', false)
+        ->assertSee('PHP 8.2+, Laravel 10, 11, 12, or 13')
         ->assertSee('>=0.3.2 <0.12')
         ->assertSee('^1.0');
 
